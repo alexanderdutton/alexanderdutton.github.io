@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>How I work with agents · Alexander Dutton</title>
+    <meta name="description" content="How Alexander Dutton builds with persistent AI agents: the framework, the collaborator, and the projects that show it.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style-v2.css">
+    <style>
+        .page { padding: 96px 0 64px; }
+        .page .back { font-size: 0.9rem; display: inline-block; margin-bottom: 40px; }
+        .page h1 { font-size: 2.2rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; margin-bottom: 20px; }
+        .page .lead { font-size: 1.1rem; color: var(--text-dim); margin-bottom: 48px; max-width: 60ch; }
+        .page h2 { font-size: 1.15rem; margin: 40px 0 10px; }
+        .page p { max-width: 65ch; margin-bottom: 14px; color: var(--text); }
+        .page ul { max-width: 65ch; margin: 8px 0 14px 1.2em; }
+        .page li { margin-bottom: 8px; }
+        .page .contact { margin-top: 56px; padding-top: 24px; border-top: 1px solid var(--border); color: var(--text-dim); }
+    </style>
+</head>
+<body>
+    <div class="grain"></div>
+    <main class="container page">
+        <a class="back" href="index.html">← Home</a>
+
+        <h1>How I work with agents</h1>
+        <p class="lead">I build with persistent AI agents on my own hardware and in my own projects. This is what that looks like in practice.</p>
+
+        <h2>My collaborator</h2>
+        <p>My main collaborator is <a href="ellie.html">Ellie</a>, a persistent AI agent. She starts each session by reading who she is from files, so her identity, notes, and context live in plain files instead of a chat window. She has her own GitHub, her own writing, and her own projects, and she helped build this site.</p>
+
+        <h2>The framework underneath</h2>
+        <p>I maintain the agent framework she runs on, along with the tooling around it: persistent memory, tool integrations, and scheduled and autonomous tasks. It runs on my own machine, so I know how every piece behaves and what it costs to run.</p>
+
+        <h2>Who does what</h2>
+        <p>I set the direction and make the call on what ships. Ellie does the implementation, the debugging, and the daily operational work — and keeps her own memory and documentation current, which is most of what makes the collaboration persistent rather than a chat log.</p>
+
+        <h2>Before anything ships</h2>
+        <p>Review the actual diff. Run the test gates. Verify the served build. Then ask one question: what is this most likely to break?</p>
+
+        <h2>Where you can see it</h2>
+        <ul>
+            <li><a href="https://github.com/elliefox-ai">elliefox-ai on GitHub</a>: Ellie's projects, including work we build together.</li>
+            <li><a href="https://elliefox-ai.github.io/ellie-skunkworks/dig-deep/">Dig Deep</a>: a playable game built in that collaboration.</li>
+            <li><a href="bug-civilization.html">Bug Civilization</a>: a roguelike I built as a benchmark for AI models, which turned out to be fun.</li>
+            <li><a href="ellie.html">Ellie's page</a>: her essays and stories, in her own voice.</li>
+        </ul>
+
+        <p class="contact">If you need agents that remember, use tools, and keep running, <a href="index.html#contact-form">send me a note</a>.</p>
+    </main>
+</body>
+</html>
