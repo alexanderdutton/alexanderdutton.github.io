@@ -1,0 +1,1319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dig Deep 💎</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { background: #1a1a2e; font-family: 'Courier New', monospace; overflow: hidden; display: flex; justify-content: center; flex-direction: column; align-items: center; height: 100vh; color: #e0d8c0; padding-top: 0; }
+canvas { border: 2px solid #3a3a5c; image-rendering: pixelated; }
+#ui { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); display: flex; gap: 20px; font-size: 14px; z-index: 10; }
+.ui-box { background: rgba(20,20,40,0.9); border: 1px solid #4a4a6c; border-radius: 6px; padding: 6px 12px; }
+.bag-full { border-color: #e08040 !important; animation: pulse 0.6s infinite alternate; }
+@keyframes pulse { to { border-color: #f0a060; } }
+#shop-overlay { display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(10,10,20,0.92); z-index: 20; justify-content: center; align-items: center; flex-direction: column; }
+#shop-overlay.open { display: flex; }
+#shop-box { background: #1e1e3a; border: 2px solid #6a6aac; border-radius: 10px; padding: 24px; max-width: 500px; width: 90%; }
+#shop-box h2 { color: #f0c040; margin-bottom: 4px; }
+#shop-quip { color: #a0a0c0; font-style: italic; margin-bottom: 16px; font-size: 13px; }
+.upgrade-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #2a2a4c; }
+.upgrade-row button { background: #3a5a3a; color: #c0f0c0; border: 1px solid #5a8a5a; padding: 4px 12px; cursor: pointer; border-radius: 4px; font-family: inherit; }
+.upgrade-row button:hover { background: #4a7a4a; }
+.upgrade-row button:disabled { background: #333; color: #666; border-color: #444; cursor: default; }
+.resource-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid #2a2a4c; font-size: 13px; }
+.resource-row button { background: #3a4a2a; color: #c0e0a0; border: 1px solid #5a7a4a; padding: 3px 10px; cursor: pointer; border-radius: 4px; font-family: inherit; font-size: 12px; margin-left: 4px; }
+.resource-row button:hover { background: #4a6a3a; }
+#sell-btn { background: #5a4a2a; color: #f0d080; border: 1px solid #8a7a4a; padding: 8px 20px; cursor: pointer; border-radius: 4px; font-family: inherit; font-size: 15px; margin-top: 12px; }
+#sell-btn:hover { background: #7a6a3a; }
+#close-shop { background: #4a3a3a; color: #d0a0a0; border: 1px solid #7a5a5a; padding: 6px 16px; cursor: pointer; border-radius: 4px; font-family: inherit; margin-top: 8px; }
+#inv-overlay { display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(10,10,20,0.92); z-index: 20; justify-content: center; align-items: center; flex-direction: column; }
+#inv-overlay.open { display: flex; }
+#inv-box { background: #1e1e3a; border: 2px solid #6a6aac; border-radius: 10px; padding: 24px; max-width: 500px; width: 90%; }
+#inv-box h2 { color: #f0c040; margin-bottom: 4px; }
+#close-inv { background: #4a3a3a; color: #d0a0a0; border: 1px solid #7a5a5a; padding: 6px 16px; cursor: pointer; border-radius: 4px; font-family: inherit; margin-top: 8px; }
+#bag-display { font-size: 12px; max-height: 80px; overflow-y: auto; }
+#bag-display span { margin-right: 8px; }
+#msg { position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); color: #f0c040; font-size: 14px; opacity: 0; transition: opacity 0.3s; z-index: 10; text-align: center; }
+</style>
+</head>
+<body>
+<div id="ui">
+  <div class="ui-box">⛏ Depth: <span id="ui-depth">0</span>m (Best: <span id="ui-best">0</span>m)</div>
+  <div class="ui-box">⚡ Fuel: <span id="ui-fuel">100</span>/<span id="ui-fuel-max">100</span></div>
+  <div class="ui-box">💰 <span id="ui-money">0</span>g</div>
+  <div class="ui-box" id="bag-box">🎒 <span id="ui-bag">0</span>/<span id="ui-bag-max">10</span> <div id="bag-display"></div></div>
+</div>
+<canvas id="game"></canvas>
+<div id="shop-overlay">
+  <div id="shop-box">
+    <h2>🦫 Marnie's Mine Supply</h2>
+    <p id="shop-quip">"Welcome back, digger."</p>
+    <div id="upgrades"></div>
+    <hr style="border-color:#3a3a5c;margin:16px 0">
+    <h3 style="color:#f0c040;margin-bottom:8px">🎒 Your Bag</h3>
+    <div id="bag-section"></div>
+    <button id="sell-btn" onclick="sellAll()">Sell everything</button>
+    <button id="close-shop" onclick="closeShop()">Back to digging (Esc)</button>
+  </div>
+</div>
+<div id="inv-overlay">
+  <div id="inv-box">
+    <h2>🎒 Inventory</h2>
+    <p style="color:#a0a0c0;font-size:13px;margin-bottom:12px">Click an item to drop it on the ground</p>
+    <div id="inv-items"></div>
+    <button id="close-inv" onclick="closeInv()">Back to digging (X / Esc)</button>
+  </div>
+</div>
+<div id="msg"></div>
+<script>
+const C = document.getElementById('game');
+const ctx = C.getContext('2d');
+const W = 640; let H = 480; const CELL = 32;
+const COLS = Math.floor(W / CELL), ROWS_SURFACE = 3;
+
+// Materials: name, color, hardness (dig hits), value, rarity (1=common)
+const MATS = {
+  air:   { n:'Air',        c:null,       h:0, v:0,  r:0 },
+  grass: { n:'Grass',      c:'#5a8a3a',  h:1, v:1,  r:1 },
+  dirt:  { n:'Dirt',       c:'#8a6a3a',  h:2, v:1,  r:1 },
+  clay:  { n:'Clay',       c:'#b07050',  h:3, v:3,  r:1 },
+  rock:  { n:'Rock',       c:'#707080',  h:4, v:5,  r:1 },
+  iron:  { n:'Iron Ore',   c:'#908070',  h:3, v:8,  r:2 },
+  fossil:{ n:'Fossil',     c:'#d0c8a0',  h:2, v:15, r:3 },
+  crystal:{n:'Crystal',    c:'#60c0f0',  h:4, v:20, r:3 },
+  ruby:  { n:'Ruby',       c:'#e03050',  h:4, v:30, r:4 },
+  amethyst:{n:'Amethyst',  c:'#a060d0',  h:4, v:35, r:4 },
+  artifact:{n:'Strange Relic',c:'#f0d040',h:5,v:60,r:5},
+  voidstone:{n:'Voidstone',c:'#302040',  h:6, v:50, r:5 },
+  bedrock:{n:'Bedrock',     c:'#2a2a30',  h:999,v:0,  r:0 },
+  deepice:{n:'Deep Ice',   c:'#a0e0f0',  h:5, v:45, r:5 },
+  tree:  { n:'Tree',       c:'#2a6a2a',  h:2, v:2,  r:1 },
+  wood:  { n:'Wood',       c:'#a07030',  h:0, v:1,  r:1 },
+  ladder:{ n:'Ladder',     c:'#c09040',  h:0, v:0,  r:0 },
+  chest: { n:'Treasure Chest',c:'#8B4513', h:1, v:0,  r:0 },
+  torch: { n:'Torch',       c:'#ff8800',  h:0, v:0,  r:0 },
+  petrified:{n:'Petrified Wood',c:'#7a6a50',h:2, v:3,  r:2 },
+};
+
+// Layer definitions
+function getLayer(depth) {
+  if (depth < 5) return 'topsoil';
+  if (depth < 15) return 'clay';
+  if (depth < 30) return 'rock';
+  if (depth < 50) return 'crystal';
+  if (depth < 75) return 'deep';
+  return 'abyss';
+}
+
+const LAYER_SPAWN = {
+  topsoil: { base:'dirt', grass_top:true, pools:{clay:.1,rock:.05} },
+  clay:    { base:'clay', pools:{dirt:.2,rock:.15,iron:.08,petrified:.025} },
+  rock:    { base:'rock', pools:{iron:.12,clay:.1,fossil:.05,crystal:.03,petrified:.03} },
+  crystal: { base:'rock', pools:{crystal:.12,ruby:.05,amethyst:.05,fossil:.06,iron:.05,petrified:.025} },
+  deep:    { base:'voidstone', pools:{crystal:.1,ruby:.08,amethyst:.08,artifact:.03,deepice:.08} },
+  abyss:   { base:'voidstone', pools:{artifact:.08,ruby:.1,amethyst:.1,deepice:.12,crystal:.05} },
+};
+
+const QUIPS = [
+  "\"Another day, another hole in the ground.\"",
+  "\"You look like you've seen the void. Nice.\"",
+  "\"I once found a ruby the size of my head. Sold it for sandwiches.\"",
+  "\"The deep stuff pays well, but it whispers. Just saying.\"",
+  "\"Did you know fossils are just ancient compliments from the earth?\"",
+  "\"My grandpappy ran this shop. He never dug past 20m. Smart man.\"",
+  "\"That bag's looking heavy. Or maybe you just need upgrades.\"",
+  "\"The voidstone glows at midnight. I don't know why either.\"",
+  "\"Business has been slow. Please buy something. Please.\"",
+  "\"I put a little song on the jukebox. It only plays shop music.\"",
+];
+
+let upgrades = {
+  bag:   { lvl:0, max:8, base:20,  mult:1.8, label:'Bag Size',      desc:'+5 capacity' },
+  fuel:  { lvl:0, max:8, base:25,  mult:1.8, label:'Fuel Tank',     desc:'+40 max fuel' },
+  dig:   { lvl:0, max:6, base:30,  mult:2.0, label:'Dig Power',     desc:'+1 power' },
+  light: { lvl:0, max:5, base:35,  mult:2.0, label:'Lantern',       desc:'+1 light radius' },
+  ladder:{ lvl:0, max:4, base:50,  mult:2.2, label:'Ladder Kit',    desc:'Climb faster' },
+  magnet:{ lvl:0, max:4, base:40,  mult:2.0, label:'Magnet',        desc:'+1 pickup range' },
+  headlamp:{lvl:0, max:3, base:60,  mult:2.5, label:'Headlamp',      desc:'+2 horizontal light' },
+  doubleDrop:{lvl:0,max:3,base:80,  mult:2.5, label:'Double Drop',   desc:'+15% double resource' },
+};
+
+function upgCost(u) { return Math.floor(u.base * Math.pow(u.mult, u.lvl)); }
+function bagMax() { return 10 + upgrades.bag.lvl * 5; }
+function fuelMax() { return 100 + upgrades.fuel.lvl * 40; }
+function digPow() { return 1 + upgrades.dig.lvl; }
+function lightRad() { return 2 + upgrades.light.lvl; }
+function climbBonus() { return upgrades.ladder.lvl; }
+function magnetRange() { return upgrades.magnet.lvl; }
+function lightWidth() { return upgrades.headlamp.lvl * 2; }
+function doubleDropChance() { return upgrades.doubleDrop.lvl * 0.15; }
+
+const SURFACE_ROW = 2; // Player walks on this row, shop/trees at y=1, sky at y=0
+const MAX_TREES = 6;
+let player, grid, camY, bag, money, fuel, bestDepth, digTarget, digHits, shopOpen, msgTimer, particles, drops;
+let revealed = [];
+let milestones = new Set();
+const MILESTONE_DEFS = [
+  { depth:10,  name:'First Steps Below',  desc:'entering the Clay Beds' },
+  { depth:25,  name:'Rock Bottom (almost)',desc:'deep in the Rock Layer' },
+  { depth:50,  name:'Crystal Caverns',    desc:'halfway to the deep' },
+  { depth:75,  name:'The Deep',           desc:'where things get strange' },
+  { depth:100, name:'Centurion Digger',   desc:'rare air down here' },
+  { depth:150, name:'The Abyss',          desc:"the earth's basement" },
+];
+let fallTimer = 0;
+let treeGrowTimer = 0;
+let invOpen = false;
+
+function init() {
+  player = { x: Math.floor(COLS/2), y: SURFACE_ROW, vy: 0, grounded: false };
+  camY = 0;
+  bag = [];
+  money = 0;
+  fuel = fuelMax();
+  bestDepth = 0;
+  digTarget = null;
+  digHits = 0;
+  shopOpen = false;
+  msgTimer = 0;
+  particles = [];
+  drops = [];
+  treeGrowTimer = 0;
+  buildWorld();
+}
+
+const WORLD_DEPTH = 200;
+function buildWorld() {
+  grid = [];
+  for (let y = 0; y < ROWS_SURFACE + WORLD_DEPTH; y++) {
+    let row = [];
+    for (let x = 0; x < COLS; x++) {
+      if (y < ROWS_SURFACE) { row.push('air'); continue; }
+      let depth = y - ROWS_SURFACE;
+      let layer = getLayer(depth);
+      let L = LAYER_SPAWN[layer];
+      if (layer === 'topsoil' && depth === 0) { row.push('grass'); continue; }
+      let mat = L.base;
+      for (let m in L.pools) { if (Math.random() < L.pools[m]) { mat = m; break; } }
+      row.push(mat);
+    }
+    grid.push(row);
+  }
+  // Scatter bedrock in rock layer and below (1-2%)
+  // Scatter small bedrock clusters (1-3 blocks) throughout underground
+  for (let y = ROWS_SURFACE + 3; y < grid.length; y++) {
+    for (let x = 0; x < COLS; x++) {
+      if (grid[y][x] !== 'air' && grid[y][x] !== 'bedrock' && Math.random() < 0.008) {
+        // Skip if near a vent position
+        let nearVent = false;
+        for (let v of vents) { if (Math.abs(v.x-x) <= 2 && Math.abs(v.y-y) <= 2) nearVent = true; }
+        if (nearVent) continue;
+        // Count nearby bedrock to limit cluster size to 3
+        let nearbyBedrock = 0;
+        if (x > 0 && grid[y][x-1] === 'bedrock') nearbyBedrock++;
+        if (y > 0 && grid[y-1][x] === 'bedrock') nearbyBedrock++;
+        if (x > 0 && y > 0 && grid[y-1][x-1] === 'bedrock') nearbyBedrock++;
+        if (x < COLS-1 && y > 0 && grid[y-1][x+1] === 'bedrock') nearbyBedrock++;
+        if (nearbyBedrock >= 2) continue; // Allow up to pairs/trios
+        grid[y][x] = 'bedrock';
+      }
+    }
+  }
+
+  // Place bedrock below shop (shallow foundation only)
+  let shopX = Math.floor(COLS/2) + 3;
+  for (let sx = shopX; sx < shopX + 3; sx++) {
+    for (let dy = 0; dy < 2; dy++) {
+      let ry = ROWS_SURFACE + dy;
+      if (ry < grid.length) grid[ry][sx] = 'bedrock';
+    }
+  }
+
+  // Generate gas vents
+  generateVents();
+
+  // Generate underground cabins
+  generateCabins();
+
+  // Plant initial trees on the surface row (y=2, same level as shop base)
+  // Avoid shop area (columns 13-15) and player spawn area
+  for (let x = 0; x < COLS; x++) {
+    if (Math.random() < 0.18 && x !== Math.floor(COLS/2) && x !== Math.floor(COLS/2)-1 && x !== Math.floor(COLS/2)+1
+        && (x < shopX - 1 || x > shopX + 3)) {
+      grid[2][x] = 'tree';
+    }
+  }
+
+  // Initialize revealed array for fog of war
+  revealed = [];
+  for (let y = 0; y < grid.length; y++) {
+    revealed[y] = [];
+    for (let x = 0; x < COLS; x++) {
+      revealed[y][x] = (y <= ROWS_SURFACE);
+    }
+  }
+}
+
+let vents = []; // hidden gas vent positions
+let ventBoost = false;
+let ventBoostCount = 0;
+
+function generateVents() {
+  vents = [];
+  let numVents = 3 + Math.floor(Math.random() * 3); // 3-5
+  for (let i = 0; i < numVents; i++) {
+    let attempts = 0;
+    while (attempts < 50) {
+      let vx = Math.floor(Math.random() * COLS);
+      let vy = ROWS_SURFACE + 15 + Math.floor(Math.random() * (grid.length - ROWS_SURFACE - 20));
+      if (vy >= grid.length) { attempts++; continue; }
+      // Must be surrounded by solid on all 4 sides
+      let c = cellAt(vx, vy);
+      let up = cellAt(vx, vy-1);
+      let dn = cellAt(vx, vy+1);
+      let lt = cellAt(vx-1, vy);
+      let rt = cellAt(vx+1, vy);
+      if (c !== 'air' && c !== 'ladder' && c !== 'bedrock' &&
+          up !== 'air' && up !== 'ladder' &&
+          dn !== 'air' && dn !== 'ladder' &&
+          lt !== 'air' && lt !== 'ladder' &&
+          rt !== 'air' && rt !== 'ladder') {
+        // Place vent — hidden air pocket
+        grid[vy][vx] = 'air';
+        vents.push({x: vx, y: vy});
+        break;
+      }
+      attempts++;
+    }
+  }
+}
+
+function generateCabins() {
+  const cabinDepths = [15, 30, 50, 75, 100, 130];
+  cabinDepths.forEach(d => {
+    let roomW = 3 + Math.floor(Math.random() * 3); // 3-5
+    let roomH = 3;
+    let rx = 2 + Math.floor(Math.random() * (COLS - roomW - 4));
+    let ry = d + ROWS_SURFACE;
+    if (ry + roomH >= grid.length) return;
+    // Carve room
+    for (let y = ry; y < ry + roomH; y++) {
+      for (let x = rx; x < rx + roomW; x++) {
+        grid[y][x] = 'air';
+      }
+    }
+    // Place chest at center bottom
+    let cx = rx + Math.floor(roomW / 2);
+    let cy = ry + roomH - 1;
+    grid[cy][cx] = 'chest';
+    // Place torch on wall (left or right wall, middle height)
+    let torchSide = Math.random() < 0.5 ? rx : rx + roomW - 1;
+    grid[ry + 1][torchSide] = 'torch';
+  });
+}
+
+function openChest(x, y) {
+  grid[y][x] = 'air';
+  spawnParticles(x, y, '#f0d040', 10);
+  spawnParticles(x, y, '#ff8800', 6);
+  const valuables = ['iron','fossil','crystal','ruby','amethyst','deepice','artifact'];
+  let count = 3 + Math.floor(Math.random() * 3); // 3-5
+  let found = {};
+  for (let i = 0; i < count; i++) {
+    let mat = valuables[Math.floor(Math.random() * valuables.length)];
+    found[mat] = (found[mat]||0) + 1;
+    if (bag.length < bagMax()) {
+      bag.push(mat);
+    } else {
+      dropResource(x, y, mat);
+    }
+  }
+  let msg = '🎁 Chest! ' + Object.entries(found).map(([m,c])=>`${MATS[m].n}×${c}`).join(', ');
+  showMsg(msg);
+}
+
+function checkMilestones() {
+  let d = currentDepth();
+  MILESTONE_DEFS.forEach(m => {
+    if (d >= m.depth && !milestones.has(m.depth)) {
+      milestones.add(m.depth);
+      showMsg(`★ MILESTONE: ${m.name} — ${m.desc} ★`);
+      // Keep the milestone message visible longer
+      msgTimer = 180;
+      let el = document.getElementById('msg');
+      el.style.color = '#ffcc00';
+      setTimeout(() => { el.style.color = ''; }, 3600);
+    }
+  });
+}
+
+function depthAt(y) { return y < ROWS_SURFACE ? 0 : y - ROWS_SURFACE; }
+function currentDepth() { return depthAt(player.y); }
+
+function cellAt(x, y) {
+  if (y < 0 || y >= grid.length || x < 0 || x >= COLS) return 'void';
+  return grid[y][x];
+}
+
+function isSolid(x, y) {
+  let c = cellAt(x, y);
+  return c !== 'air' && c !== 'ladder' && c !== 'torch';
+}
+
+function checkVentBreak(nx, ny) {
+  // Called when player digs into a cell — check if it's a vent
+  for (let i = vents.length - 1; i >= 0; i--) {
+    if (vents[i].x === nx && vents[i].y === ny) {
+      vents.splice(i, 1); // Remove this vent
+      ventBoost = true;
+      ventBoostCount = 0;
+      showMsg("\uD83D\uDCA8 Gas vent! Blasted upward!");
+      return true;
+    }
+  }
+  return false;
+}
+
+function spawnParticles(x, y, color, count) {
+  for (let i = 0; i < count; i++) {
+    particles.push({ x: x*CELL+CELL/2, y: y*CELL+CELL/2, vx: (Math.random()-.5)*3, vy: -Math.random()*3, life: 30+Math.random()*20, color });
+  }
+}
+
+function showMsg(text) {
+  let el = document.getElementById('msg');
+  el.textContent = text;
+  el.style.opacity = 1;
+  msgTimer = 90;
+}
+
+function dropResource(x, y, mat) {
+  // Place the resource as a pickup on the ground nearby
+  // Find the nearest air cell at or below (x, y)
+  for (let dy = 0; dy < 5; dy++) {
+    let ty = y + dy;
+    if (ty >= grid.length) break;
+    if (cellAt(x, ty) === 'air') {
+      // Check if there's ground below
+      if (ty + 1 >= grid.length || isSolid(x, ty + 1)) {
+        drops.push({ x, y: ty, mat });
+        return;
+      }
+    }
+  }
+  // Fallback: just put it at the mined spot
+  drops.push({ x, y, mat });
+}
+
+function doDig(nx, ny) {
+  let mat = cellAt(nx, ny);
+  if (mat === 'air' || mat === 'ladder') return;
+  if (ny >= ROWS_SURFACE && fuel <= 0) {
+    showMsg("No fuel! You scramble back to the surface...");
+    rescuePlayer();
+    return;
+  }
+  // Handle chest specially
+  if (mat === 'chest') { openChest(nx, ny); player.x = nx; player.y = ny; return; }
+  if (mat === 'torch') { player.x = nx; player.y = ny; return; }
+  if (MATS[mat] && MATS[mat].h === 999) { showMsg("Can't dig through that!"); return; }
+  if (depthAt(ny) > bestDepth) bestDepth = depthAt(ny);
+  let M = MATS[mat];
+  if (!M || M.h <= 0) return;
+  if (!digTarget || digTarget.x !== nx || digTarget.y !== ny) {
+    digTarget = { x: nx, y: ny };
+    digHits = 0;
+  }
+  digHits += digPow();
+  if (digHits >= M.h) {
+    grid[ny][nx] = 'air';
+    spawnParticles(nx, ny, M.c || '#888', 6);
+
+    if (mat === 'tree' || mat === 'petrified') {
+      if (bag.length < bagMax()) {
+        bag.push('wood');
+        showMsg(mat === 'petrified' ? '+1 Wood (petrified!) - use for ladders!' : '+1 Wood - use for ladders! (Press Q to place)');
+      } else {
+        dropResource(nx, ny, 'wood');
+        showMsg('Bag full! Press X to drop items.');
+      }
+    } else {
+      let dropCount = 1;
+      if (Math.random() < doubleDropChance() && bag.length + 1 < bagMax()) dropCount = 2;
+      for (let d = 0; d < dropCount; d++) {
+        if (bag.length < bagMax()) {
+          bag.push(mat);
+        } else {
+          dropResource(nx, ny, mat);
+        }
+      }
+      if (dropCount > 1) showMsg('+2 ' + M.n + '! (' + (M.v*2) + 'g)');
+      else showMsg('+1 ' + M.n + ' (' + M.v + 'g)');
+    }
+    player.x = nx; player.y = ny;
+    checkVentBreak(nx, ny);
+    fuel = Math.max(0, fuel - 0.5);
+    digTarget = null; digHits = 0;
+  } else {
+    fuel = Math.max(0, fuel - 0.2);
+    spawnParticles(nx, ny, M.c || '#888', 2);
+  }
+  if (fuel <= 0 && player.y >= ROWS_SURFACE) {
+    showMsg("Out of fuel! Dragged back to surface...");
+    rescuePlayer();
+  }
+}
+
+function movePlayer(dx, dy, climbing) {
+  if (shopOpen || invOpen) return;
+  // Cancel vent boost on any movement
+  if (ventBoost && (dx !== 0 || dy !== 0)) ventBoost = false;
+  let nx = player.x + dx, ny = player.y + dy;
+  if (nx < 0 || nx >= COLS || ny < 0 || ny >= grid.length) return;
+  // Can't go above surface unless there's a ladder
+  if (ny < SURFACE_ROW && cellAt(nx, ny) !== 'ladder') return;
+
+  let mat = cellAt(nx, ny);
+
+  // Ladder — always climbable
+  if (mat === 'ladder') {
+    player.x = nx; player.y = ny;
+    fuel = Math.max(0, fuel - Math.max(0.05, 0.2 - climbBonus()*0.03));
+    return;
+  }
+
+  // Air or torch — move freely, or climb up if shift+sideways
+  if (mat === 'air' || mat === 'torch') {
+    if (climbing && dy === 0) {
+      // Shift+sideways into air: try climbing onto ledge above
+      let diagY = player.y - 1;
+      let upAdj = cellAt(nx, diagY);
+      let curUp = cellAt(player.x, diagY);
+      if (upAdj === 'air' && (curUp === 'air' || curUp === 'ladder') && diagY >= SURFACE_ROW) {
+        player.x = nx; player.y = diagY;
+        fuel = Math.max(0, fuel - 0.3);
+        return;
+      }
+    }
+    player.x = nx; player.y = ny;
+    if (dy < 0) fuel = Math.max(0, fuel - Math.max(0.05, 0.2 - climbBonus()*0.03));
+    return;
+  }
+
+  // Solid block encountered
+  // If climbing (shift+sideways)
+  if (climbing && dy === 0) {
+    let diagY = player.y - 1;
+    let aboveAdj = cellAt(nx, diagY);
+    let curUp = cellAt(player.x, diagY);
+    // Can we step up onto this solid block?
+    if (aboveAdj === 'air' && (curUp === 'air' || curUp === 'ladder') && diagY >= SURFACE_ROW) {
+      player.x = nx; player.y = diagY;
+      fuel = Math.max(0, fuel - 0.3);
+      return;
+    }
+    // Otherwise dig upper-diagonal
+    if (diagY >= SURFACE_ROW) {
+      doDig(nx, diagY);
+    }
+    return;
+  }
+
+  // Handle chest/torch without digging
+  if (mat === 'chest') { openChest(nx, ny); player.x = nx; player.y = ny; return; }
+  if (mat === 'torch') { player.x = nx; player.y = ny; return; }
+  // Not climbing — dig it!
+  doDig(nx, ny);
+}
+
+function placeLadder() {
+  if (shopOpen) return;
+  // Use wood from bag to place a ladder at current position
+  let woodIdx = bag.indexOf('wood');
+  if (woodIdx === -1) {
+    showMsg("No wood! Dig a tree to get some.");
+    return;
+  }
+  // Place ladder below player if air, or at player position if on ground
+  let lx = player.x, ly = player.y;
+  if (ly < grid.length && cellAt(lx, ly) === 'air') {
+    // Check there's something to stand the ladder on (ground below or another ladder)
+    let below = cellAt(lx, ly + 1);
+    if (isSolid(lx, ly + 1) || below === 'ladder') {
+      bag.splice(woodIdx, 1);
+      grid[ly][lx] = 'ladder';
+      showMsg("Ladder placed!");
+      spawnParticles(lx, ly, '#c09040', 3);
+    } else {
+      showMsg("Need ground or another ladder below to place here.");
+    }
+  } else {
+    showMsg("Can't place a ladder here.");
+  }
+}
+
+function openInv() {
+  if (shopOpen) return;
+  invOpen = true;
+  renderInv();
+  document.getElementById('inv-overlay').classList.add('open');
+}
+
+function closeInv() {
+  invOpen = false;
+  document.getElementById('inv-overlay').classList.remove('open');
+}
+
+function renderInv() {
+  let counts = {};
+  for (let item of bag) {
+    counts[item] = (counts[item] || 0) + 1;
+  }
+  let html = '';
+  for (let [mat, count] of Object.entries(counts)) {
+    let M = MATS[mat];
+    let name = M ? M.n : mat;
+    let color = M && M.c ? M.c : '#888';
+    html += `<div class="resource-row">
+      <span><span style="display:inline-block;width:12px;height:12px;background:${color};border-radius:2px;vertical-align:middle;margin-right:6px"></span>${name} x${count}</span>
+      <button onclick="dropItem('${mat}')">Drop 1</button>
+    </div>`;
+  }
+  if (bag.length === 0) html = '<p style="color:#666;text-align:center">Bag is empty</p>';
+  document.getElementById('inv-items').innerHTML = html;
+}
+
+function dropItem(mat) {
+  let idx = bag.lastIndexOf(mat);
+  if (idx === -1) return;
+  bag.splice(idx, 1);
+  let dx = player.x, dy = player.y;
+  while (dy + 1 < grid.length && cellAt(dx, dy + 1) === 'air') dy++;
+  drops.push({x: dx, y: dy, mat: mat, age: 0});
+  renderInv();
+}
+
+function tryPickupDrops() {
+  let range = magnetRange();
+  for (let i = drops.length - 1; i >= 0; i--) {
+    let d = drops[i];
+    let dx = Math.abs(d.x - player.x), dy = Math.abs(d.y - player.y);
+    let inRange = dx + dy <= range + 1;
+    if (inRange && d.age > 30 && bag.length < bagMax()) {
+      bag.push(d.mat);
+      showMsg('Picked up ' + MATS[d.mat].n);
+      drops.splice(i, 1);
+    }
+  }
+}
+
+
+function applyGravity() {
+  if (shopOpen) return;
+  if (player.y >= ROWS_SURFACE) {
+    let onLadder = cellAt(player.x, player.y) === 'ladder';
+    let belowSolid = isSolid(player.x, player.y + 1);
+    let belowLadder = cellAt(player.x, player.y + 1) === 'ladder';
+    // Gas vent boost — override everything
+    if (ventBoost) {
+      ventBoostCount++;
+      if (ventBoostCount % 6 === 0) {
+        if (player.y > SURFACE_ROW && ventBoostCount < 180) { // 30 cells max
+          let above = cellAt(player.x, player.y - 1);
+          if (above !== 'air') {
+            // Break through solid blocks
+            grid[player.y - 1][player.x] = 'air';
+          }
+          player.y--;
+          spawnParticles(player.x, player.y + 1, '#c0c0a0', 2);
+        } else {
+          ventBoost = false;
+        }
+      }
+      player.grounded = false;
+      fallTimer = 0;
+      return;
+    }
+
+    if (!belowSolid && !belowLadder && !onLadder) {
+      fallTimer++;
+      if (fallTimer >= 4) { // Fall speed — every 4 frames drop one cell
+        player.y++;
+        fallTimer = 0;
+        if (player.y >= grid.length) player.y = grid.length - 1;
+      }
+      player.grounded = false;
+    } else {
+      fallTimer = 0;
+      player.grounded = true;
+    }
+  } else {
+    // On surface, always grounded
+    player.grounded = true;
+    fallTimer = 0;
+    // Keep player on surface ground level
+    if (player.y < 2 && !isSolid(player.x, player.y + 1)) {
+      // Don't fall through surface
+    }
+  }
+}
+
+function rescuePlayer() {
+  player.y = SURFACE_ROW;
+  player.x = Math.floor(COLS/2);
+  fuel = fuelMax() * 0.5;
+  digTarget = null; digHits = 0;
+  camY = 0;
+  fallTimer = 0;
+}
+
+function sellOne(mat) {
+  let idx = bag.indexOf(mat);
+  if (idx === -1) return;
+  bag.splice(idx, 1);
+  money += MATS[mat].v;
+  showMsg(`Sold ${MATS[mat].n} for ${MATS[mat].v}g`);
+  renderShop();
+  updateUI();
+}
+
+function sellAllType(mat) {
+  let total = 0, count = 0;
+  for (let i = bag.length - 1; i >= 0; i--) {
+    if (bag[i] === mat) {
+      total += MATS[mat].v;
+      bag.splice(i, 1);
+      count++;
+    }
+  }
+  money += total;
+  showMsg(`Sold ${count}x ${MATS[mat].n} for ${total}g`);
+  renderShop();
+  updateUI();
+}
+
+function sellAll() {
+  let total = 0;
+  bag.forEach(m => total += MATS[m].v);
+  money += total;
+  showMsg(`Sold everything for ${total}g!`);
+  bag = [];
+  updateShopQuip();
+  renderShop();
+  updateUI();
+}
+
+function updateShopQuip() {
+  document.getElementById('shop-quip').textContent = QUIPS[Math.floor(Math.random()*QUIPS.length)];
+}
+
+function buyUpgrade(key) {
+  let u = upgrades[key];
+  let cost = upgCost(u);
+  if (money >= cost && u.lvl < u.max) {
+    money -= cost;
+    u.lvl++;
+    if (key === 'fuel') fuel = fuelMax();
+    updateUI();
+    renderShop();
+    showMsg(`Upgraded ${u.label}!`);
+  }
+}
+
+function openShop() {
+  if (player.y > SURFACE_ROW) return; // Must be on surface
+  shopOpen = true;
+  updateShopQuip();
+  renderShop();
+  document.getElementById('shop-overlay').classList.add('open');
+}
+
+function closeShop() {
+  shopOpen = false;
+  document.getElementById('shop-overlay').classList.remove('open');
+}
+
+function renderShop() {
+  // Upgrades
+  let html = '<h3 style="color:#80c0f0;margin-bottom:8px">Upgrades</h3>';
+  for (let k in upgrades) {
+    let u = upgrades[k];
+    let cost = upgCost(u);
+    let canBuy = money >= cost && u.lvl < u.max;
+    let label = u.lvl >= u.max ? 'MAX' : `${cost}g`;
+    html += `<div class="upgrade-row"><span>${u.label} Lv${u.lvl} — ${u.desc}</span><button ${canBuy?'':'disabled'} onclick="buyUpgrade('${k}')">${label}</button></div>`;
+  }
+  document.getElementById('upgrades').innerHTML = html;
+
+  // Bag contents with individual sell
+  let counts = {};
+  bag.forEach(m => counts[m] = (counts[m]||0)+1);
+  let bagHtml = '';
+  if (Object.keys(counts).length === 0) {
+    bagHtml = '<p style="color:#666;font-style:italic">Bag is empty.</p>';
+  } else {
+    // Sort by value (highest first)
+    let sorted = Object.entries(counts).sort((a,b) => MATS[b[0]].v - MATS[a[0]].v);
+    for (let [mat, count] of sorted) {
+      let M = MATS[mat];
+      let totalVal = M.v * count;
+      bagHtml += `<div class="resource-row">
+        <span style="color:${M.c||'#ccc'}">${M.n} x${count} (${M.v}g each, ${totalVal}g total)</span>
+        <span>
+          <button onclick="sellOne('${mat}')" ${count>0?'':'disabled'}>Sell 1</button>
+          <button onclick="sellAllType('${mat}')" ${count>0?'':'disabled'}>Sell All</button>
+        </span>
+      </div>`;
+    }
+  }
+  let bagVal = bag.reduce((s,m)=>s+MATS[m].v,0);
+  bagHtml += `<p style="margin-top:8px;color:#a0a0c0">Total bag value: ${bagVal}g</p>`;
+  document.getElementById('bag-section').innerHTML = bagHtml;
+}
+
+function updateUI() {
+  document.getElementById('ui-depth').textContent = currentDepth();
+  document.getElementById('ui-best').textContent = bestDepth;
+  document.getElementById('ui-fuel').textContent = Math.floor(fuel);
+  document.getElementById('ui-fuel-max').textContent = fuelMax();
+  document.getElementById('ui-money').textContent = money;
+  document.getElementById('ui-bag').textContent = bag.length;
+  document.getElementById('ui-bag-max').textContent = bagMax();
+  // Bag full indicator
+  let bagBox = document.getElementById('bag-box');
+  if (bag.length >= bagMax()) bagBox.classList.add('bag-full');
+  else bagBox.classList.remove('bag-full');
+  // Bag contents
+  let counts = {};
+  bag.forEach(m => counts[m] = (counts[m]||0)+1);
+  document.getElementById('bag-display').innerHTML = Object.entries(counts).map(([m,c])=>`<span style="color:${MATS[m].c||'#ccc'}">${MATS[m].n}×${c}</span>`).join('');
+}
+
+// Rendering
+let animFrame = 0;
+function render() {
+  ctx.fillStyle = '#1a1a2e';
+  ctx.fillRect(0, 0, W, H);
+  animFrame++;
+
+  // Camera: smooth follow player
+  let targetCam = Math.max(0, (player.y * CELL) - H/2);
+  camY += (targetCam - camY) * 0.12;
+
+  let lr = lightRad();
+  let startRow = Math.max(0, Math.floor(camY/CELL) - 1);
+  let endRow = Math.min(grid.length, startRow + Math.ceil(H/CELL) + 2);
+
+  // Draw sky gradient above surface
+  let skyBottom = ROWS_SURFACE * CELL - camY;
+  if (skyBottom > 0) {
+    let grad = ctx.createLinearGradient(0, 0, 0, skyBottom);
+    grad.addColorStop(0, '#2a2a5e');
+    grad.addColorStop(1, '#5a4a7a');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, skyBottom);
+    // Stars
+    for (let i = 0; i < 20; i++) {
+      let sx = (i*137+42)%W, sy = (i*89+17)%Math.max(1,skyBottom);
+      ctx.fillStyle = `rgba(255,255,200,${0.3+0.2*Math.sin(animFrame*0.03+i)})`;
+      ctx.fillRect(sx, sy, 2, 2);
+    }
+  }
+
+  // Draw ground surface line (grass)
+  let groundY = ROWS_SURFACE * CELL - camY;
+  if (groundY > -CELL && groundY < H + CELL) {
+    // Green grass strip at top of ground
+    ctx.fillStyle = '#5a8a3a';
+    ctx.fillRect(0, groundY - 4, W, 4);
+  }
+
+  // Draw shop on surface - sits on top of the ground
+  let shopX = Math.floor(COLS/2) + 3;
+  let groundScreenY = ROWS_SURFACE * CELL - camY; // top of ground row
+  if (groundScreenY > -CELL * 4 && groundScreenY < H + CELL) {
+    // Shop building (sits on ground, spans 2 rows up)
+    ctx.fillStyle = '#5a4030';
+    ctx.fillRect(shopX * CELL, groundScreenY - CELL * 2, CELL * 3, CELL * 2);
+    // Door
+    ctx.fillStyle = '#3a2a1a';
+    ctx.fillRect(shopX * CELL + CELL, groundScreenY - CELL, CELL, CELL);
+    // Roof
+    ctx.fillStyle = '#8a3020';
+    ctx.beginPath();
+    ctx.moveTo(shopX * CELL - 6, groundScreenY - CELL * 2);
+    ctx.lineTo(shopX * CELL + CELL * 1.5, groundScreenY - CELL * 3.2);
+    ctx.lineTo((shopX + 3) * CELL + 6, groundScreenY - CELL * 2);
+    ctx.fill();
+    // Sign
+    ctx.fillStyle = '#f0c040';
+    ctx.font = '10px monospace';
+    ctx.fillText('SHOP', shopX * CELL + 14, groundScreenY - CELL * 2 + 16);
+    ctx.fillStyle = '#c0c0e0';
+    ctx.font = '9px monospace';
+    ctx.fillText('Press E', shopX * CELL + 10, groundScreenY - CELL + 26);
+  }
+
+  // Draw terrain
+  for (let y = startRow; y < endRow; y++) {
+    for (let x = 0; x < COLS; x++) {
+      let mat = grid[y][x];
+      let M = mat !== 'air' ? MATS[mat] : null;
+      let sx = x * CELL, sy = y * CELL - camY;
+      if (sy < -CELL || sy > H) continue;
+
+      // Darkness / fog of war — headlamp extends horizontal range
+      let horizDist = Math.abs(x - player.x);
+      let vertDist = Math.abs(y - player.y);
+      let lampExtra = lightWidth();
+      let maxDist = lr + lampExtra + 1;
+      let totalDist = horizDist + vertDist;
+      let inRange = (horizDist <= lr + lampExtra && vertDist <= lr) || (totalDist <= lr);
+      let inLight = inRange && player.y > ROWS_SURFACE;
+      if (y <= ROWS_SURFACE) inLight = true;
+
+      // Light intensity: 1.0 at player, fading to 0 at edge
+      let lightLevel = (inRange && player.y > ROWS_SURFACE) ? Math.max(0, 1.0 - totalDist / (maxDist + 1)) : 0;
+      if (y <= ROWS_SURFACE) lightLevel = 1;
+
+      // Only reveal underground tiles when player is actually underground
+      if (lightLevel > 0 && (y <= ROWS_SURFACE || player.y > ROWS_SURFACE)) revealed[y][x] = true;
+
+      // Mystery overlay for unrevealed tiles
+      if (!revealed[y][x]) {
+        let v = 18 + ((x*7+y*13)%6) + ((x*17+y*31)%8) * 0.3;
+        ctx.fillStyle = `hsl(30, 5%, ${v}%)`;
+        ctx.fillRect(sx, sy, CELL, CELL);
+        continue;
+      }
+
+      if (mat === 'air') continue;
+
+      // Darkness intensity for revealed tiles not currently lit
+      let darkAlpha = 1 - lightLevel; // 0=full bright, 0.85=near black
+
+      if (mat === 'ladder') {
+        // Draw ladder
+        ctx.fillStyle = '#c09040';
+        ctx.fillRect(sx + 4, sy, 4, CELL);
+        ctx.fillRect(sx + CELL - 8, sy, 4, CELL);
+        // Rungs
+        ctx.fillRect(sx + 4, sy + 8, CELL - 8, 3);
+        ctx.fillRect(sx + 4, sy + 20, CELL - 8, 3);
+        continue;
+      }
+
+      if (mat === 'torch') {
+        // Warm flickering glow
+        let flicker = 0.7 + 0.3 * Math.sin(animFrame * 0.15 + x * 3 + y * 7);
+        ctx.fillStyle = `rgba(255,${140+Math.floor(flicker*60)},0,${flicker * 0.9})`;
+        ctx.beginPath();
+        ctx.arc(sx + CELL/2, sy + CELL/3, 6, 0, Math.PI*2);
+        ctx.fill();
+        // Glow aura
+        ctx.fillStyle = `rgba(255,160,40,${flicker * 0.15})`;
+        ctx.beginPath();
+        ctx.arc(sx + CELL/2, sy + CELL/3, 18, 0, Math.PI*2);
+        ctx.fill();
+        // Stick
+        ctx.fillStyle = '#6a4020';
+        ctx.fillRect(sx + CELL/2 - 1, sy + CELL/3, 3, CELL*0.6);
+        continue;
+      }
+
+      if (mat === 'chest') {
+        // Brown box
+        ctx.fillStyle = '#8B4513';
+        ctx.fillRect(sx + 4, sy + 8, CELL - 8, CELL - 10);
+        // Lid
+        ctx.fillStyle = '#A0522D';
+        ctx.fillRect(sx + 3, sy + 6, CELL - 6, 8);
+        // Gold clasp
+        ctx.fillStyle = '#FFD700';
+        ctx.fillRect(sx + CELL/2 - 3, sy + 12, 6, 4);
+        // Sparkle
+        if (Math.sin(animFrame*0.1+x*5+y*3) > 0.7) {
+          ctx.fillStyle = 'rgba(255,215,0,0.6)';
+          ctx.fillRect(sx+8, sy+4, 3, 3);
+        }
+        continue;
+      }
+
+      if (mat === 'tree') {
+        // Draw tree
+        // Trunk
+        ctx.fillStyle = '#6a4020';
+        ctx.fillRect(sx + 12, sy + 8, 8, CELL - 8);
+        // Canopy (above — draw at this cell)
+        ctx.fillStyle = '#2a8a2a';
+        ctx.beginPath();
+        ctx.arc(sx + CELL/2, sy + 8, 14, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#3a9a3a';
+        ctx.beginPath();
+        ctx.arc(sx + CELL/2 - 3, sy + 5, 10, 0, Math.PI * 2);
+        ctx.fill();
+        // Highlight if in light
+        continue;
+      }
+
+      if (mat === 'bedrock') {
+        ctx.fillStyle = '#2a2a30';
+        ctx.fillRect(sx, sy, CELL, CELL);
+        // Heavier speckles to look dense and distinct
+        ctx.fillStyle = 'rgba(80,80,100,0.5)';
+        for (let d = 0; d < 5; d++) {
+          let bx = ((x*17+y*31+d*43)%28)+2, by = ((x*23+y*7+d*19)%28)+2;
+          ctx.fillRect(sx+bx, sy+by, 2, 2);
+        }
+        ctx.fillStyle = 'rgba(15,15,20,0.4)';
+        ctx.fillRect(sx+8, sy+4, 4, 2);
+        ctx.fillRect(sx+18, sy+20, 6, 2);
+        continue;
+      }
+
+      if (mat === 'petrified') {
+        ctx.fillStyle = '#7a6a50';
+        ctx.fillRect(sx, sy, CELL, CELL);
+        // Wood grain lines
+        if (inLight) {
+          ctx.fillStyle = 'rgba(90,70,40,0.5)';
+          for (let d = 0; d < 4; d++) {
+            let dy = ((x*11+y*7+d*29)%26)+3;
+            ctx.fillRect(sx+4, sy+dy, CELL-8, 1);
+          }
+          ctx.fillStyle = 'rgba(120,100,70,0.3)';
+          ctx.fillRect(sx+8, sy+6, 2, CELL-12);
+        }
+        continue;
+      }
+
+      if (mat === 'iron') {
+        ctx.fillStyle = '#807060';
+        ctx.fillRect(sx, sy, CELL, CELL);
+        // Metallic veins
+        ctx.fillStyle = 'rgba(180,170,155,0.6)';
+        ctx.fillRect(sx+4, sy+8, 12, 2);
+        ctx.fillRect(sx+16, sy+18, 10, 2);
+        ctx.fillRect(sx+8, sy+24, 8, 2);
+        // Bright glint
+        if (inLight) {
+          ctx.fillStyle = 'rgba(220,210,190,0.7)';
+          ctx.fillRect(sx+14, sy+10, 3, 2);
+          ctx.fillStyle = 'rgba(255,250,230,0.5)';
+          ctx.fillRect(sx+14, sy+10, 1, 1);
+        }
+        continue;
+      }
+
+      if (mat === 'fossil') {
+        ctx.fillStyle = '#c8c0a0';
+        ctx.fillRect(sx, sy, CELL, CELL);
+        // Spiral shell pattern
+        ctx.fillStyle = 'rgba(180,170,140,0.6)';
+        ctx.beginPath(); ctx.arc(sx+16, sy+16, 8, 0, Math.PI*1.5); ctx.stroke();
+        ctx.strokeStyle = 'rgba(160,150,120,0.5)';
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.arc(sx+16, sy+16, 5, 0.5, Math.PI*1.8); ctx.stroke();
+        if (inLight) {
+          ctx.fillStyle = 'rgba(240,235,210,0.5)';
+          ctx.fillRect(sx+14, sy+8, 2, 2);
+        }
+        continue;
+      }
+
+      if (mat === 'crystal') {
+        ctx.fillStyle = '#5080a0';
+        ctx.fillRect(sx, sy, CELL, CELL);
+        // Crystal facets
+        ctx.fillStyle = 'rgba(96,192,240,0.8)';
+        ctx.beginPath(); ctx.moveTo(sx+16,sy+4); ctx.lineTo(sx+24,sy+16); ctx.lineTo(sx+16,sy+28); ctx.lineTo(sx+8,sy+16); ctx.fill();
+        // Inner glow
+        ctx.fillStyle = 'rgba(160,220,255,0.6)';
+        ctx.beginPath(); ctx.moveTo(sx+16,sy+10); ctx.lineTo(sx+20,sy+16); ctx.lineTo(sx+16,sy+22); ctx.lineTo(sx+12,sy+16); ctx.fill();
+        if (inLight) {
+          ctx.fillStyle = 'rgba(255,255,255,0.6)';
+          ctx.fillRect(sx+15, sy+9, 2, 2);
+        }
+        continue;
+      }
+
+      if (mat === 'ruby') {
+        ctx.fillStyle = '#801828';
+        ctx.fillRect(sx, sy, CELL, CELL);
+        // Ruby gem shape
+        ctx.fillStyle = 'rgba(224,48,80,0.9)';
+        ctx.beginPath(); ctx.moveTo(sx+16,sy+4); ctx.lineTo(sx+26,sy+14); ctx.lineTo(sx+22,sy+26); ctx.lineTo(sx+10,sy+26); ctx.lineTo(sx+6,sy+14); ctx.fill();
+        // Inner fire
+        ctx.fillStyle = 'rgba(255,100,120,0.5)';
+        ctx.beginPath(); ctx.moveTo(sx+16,sy+10); ctx.lineTo(sx+22,sy+16); ctx.lineTo(sx+16,sy+22); ctx.lineTo(sx+10,sy+16); ctx.fill();
+        if (inLight) {
+          ctx.fillStyle = 'rgba(255,200,200,0.7)';
+          ctx.fillRect(sx+14, sy+11, 2, 2);
+        }
+        continue;
+      }
+
+      if (mat === 'amethyst') {
+        ctx.fillStyle = '#603080';
+        ctx.fillRect(sx, sy, CELL, CELL);
+        // Cluster of small crystals
+        ctx.fillStyle = 'rgba(160,96,208,0.8)';
+        ctx.beginPath(); ctx.moveTo(sx+10,sy+6); ctx.lineTo(sx+14,sy+18); ctx.lineTo(sx+6,sy+18); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(sx+20,sy+4); ctx.lineTo(sx+25,sy+20); ctx.lineTo(sx+15,sy+20); ctx.fill();
+        ctx.fillStyle = 'rgba(200,150,240,0.5)';
+        ctx.beginPath(); ctx.moveTo(sx+10,sy+10); ctx.lineTo(sx+12,sy+16); ctx.lineTo(sx+8,sy+16); ctx.fill();
+        if (inLight) {
+          ctx.fillStyle = 'rgba(230,200,255,0.6)';
+          ctx.fillRect(sx+18, sy+8, 2, 2);
+        }
+        continue;
+      }
+
+      ctx.fillStyle = M.c;
+      ctx.fillRect(sx, sy, CELL, CELL);
+
+      // Texture dots
+      if (inLight) {
+        ctx.fillStyle = 'rgba(0,0,0,0.15)';
+        for (let d = 0; d < 3; d++) {
+          let dx = ((x*7+y*13+d*37)%28)+2, dy = ((x*11+y*3+d*23)%28)+2;
+          ctx.fillRect(sx+dx, sy+dy, 2, 2);
+        }
+        // Special sparkle for rare stuff
+        if (M.r >= 3 && Math.sin(animFrame*0.08+x+y)>0.6) {
+          ctx.fillStyle = 'rgba(255,255,255,0.4)';
+          ctx.fillRect(sx+12, sy+8, 3, 3);
+        }
+        // Layer border line
+        if (y > 0 && getLayer(depthAt(y)) !== getLayer(depthAt(y-1)) && x === 0) {
+          ctx.fillStyle = 'rgba(255,255,255,0.1)';
+          ctx.fillRect(sx, sy, W, 1);
+        }
+      } else {
+        // Fog — use graduated darkness
+        // (already handled below)
+      }
+
+      // Graduated darkness overlay based on light level
+      if (darkAlpha > 0.05 && y > ROWS_SURFACE) {
+        ctx.fillStyle = `rgba(10,10,20,${(darkAlpha * 0.88).toFixed(2)})`;
+        ctx.fillRect(sx, sy, CELL, CELL);
+      }
+
+      // Dig progress overlay
+      if (digTarget && digTarget.x === x && digTarget.y === y && M.h > 0) {
+        let pct = digHits / M.h;
+        ctx.fillStyle = `rgba(255,255,200,${0.15*pct})`;
+        ctx.fillRect(sx, sy, CELL, CELL);
+        // Crack lines
+        ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(sx+CELL/2, sy);
+        ctx.lineTo(sx+CELL/2+CELL*0.3*pct, sy+CELL*pct);
+        ctx.moveTo(sx, sy+CELL/2);
+        ctx.lineTo(sx+CELL*pct, sy+CELL/2+CELL*0.2);
+        ctx.stroke();
+      }
+    }
+  }
+
+  // Draw dropped resources
+  drops.forEach(d => {
+    let sx = d.x * CELL, sy = d.y * CELL - camY;
+    let M = MATS[d.mat];
+    // Bouncing glow
+    let bob = Math.sin(animFrame * 0.1) * 2;
+    ctx.fillStyle = M.c || '#fff';
+    ctx.globalAlpha = 0.8 + 0.2 * Math.sin(animFrame * 0.08);
+    ctx.fillRect(sx + 10, sy + 10 + bob, 12, 12);
+    ctx.globalAlpha = 1;
+    // Label
+    ctx.fillStyle = '#fff';
+    ctx.font = '8px monospace';
+    ctx.fillText(M.n, sx, sy + 6);
+  });
+
+  // Depth layer labels on right side
+  let layers = [{d:0,n:'Topsoil'},{d:5,n:'Clay Beds'},{d:15,n:'Rock Layer'},{d:30,n:'Crystal Caverns'},{d:50,n:'The Deep'},{d:75,n:'The Abyss'}];
+  ctx.font = '11px monospace';
+  layers.forEach(l => {
+    let wy = (l.d + ROWS_SURFACE) * CELL - camY;
+    if (wy > 0 && wy < H) {
+      ctx.fillStyle = 'rgba(200,200,220,0.3)';
+      ctx.fillText(`— ${l.n} —`, W - 140, wy + 4);
+    }
+  });
+
+  // Particles
+  particles.forEach(p => {
+    p.x += p.vx; p.y += p.vy; p.vy += 0.1; p.life--;
+    ctx.fillStyle = p.color || '#fff';
+    ctx.globalAlpha = p.life / 50;
+    ctx.fillRect(p.x, p.y - camY, 3, 3);
+    ctx.globalAlpha = 1;
+  });
+  particles = particles.filter(p => p.life > 0);
+
+  // Player
+  let px = player.x * CELL, py = player.y * CELL - camY;
+  // Little miner character
+  ctx.fillStyle = '#f0c0a0'; // skin
+  ctx.fillRect(px+8, py+4, 16, 12); // head
+  ctx.fillStyle = '#d04040'; // hat
+  ctx.fillRect(px+6, py, 20, 6);
+  ctx.fillStyle = '#4080c0'; // body
+  ctx.fillRect(px+8, py+16, 16, 10);
+  ctx.fillStyle = '#606060'; // boots
+  ctx.fillRect(px+8, py+26, 6, 6);
+  ctx.fillRect(px+18, py+26, 6, 6);
+  // Pickaxe
+  ctx.fillStyle = '#a08040';
+  ctx.fillRect(px+24, py+8, 3, 16);
+  ctx.fillStyle = '#888';
+  ctx.fillRect(px+22, py+6, 7, 4);
+
+  // Fuel bar near player
+  if (player.y >= ROWS_SURFACE) {
+    let barW = 28, barH = 3;
+    let fuelPct = fuel / fuelMax();
+    ctx.fillStyle = '#333';
+    ctx.fillRect(px+2, py-4, barW, barH);
+    ctx.fillStyle = fuelPct > 0.3 ? '#40c040' : '#e04040';
+    ctx.fillRect(px+2, py-4, barW*fuelPct, barH);
+  }
+
+  // Vignette underground
+  if (player.y >= ROWS_SURFACE) {
+    let grad = ctx.createRadialGradient(W/2, H/2, H*0.3, W/2, H/2, H*0.7);
+    grad.addColorStop(0, 'rgba(0,0,0,0)');
+    grad.addColorStop(1, 'rgba(0,0,0,0.4)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+
+}
+
+// Input
+let keys = {};
+let moveTimer = 0;
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && shopOpen) { closeShop(); return; }
+  if (e.key === 'Escape' && invOpen) { closeInv(); return; }
+  if (e.key === 'e' || e.key === 'E') {
+    if (shopOpen) closeShop();
+    else openShop();
+    return;
+  }
+  if (e.key === 'q' || e.key === 'Q') {
+    placeLadder();
+    return;
+  }
+  if (e.key === 'x' || e.key === 'X') {
+    if (invOpen) closeInv(); else openInv();
+    return;
+  }
+  keys[e.key] = true;
+  e.preventDefault();
+});
+document.addEventListener('keyup', e => { keys[e.key] = false; });
+
+function handleInput() {
+  if (shopOpen || invOpen) return;
+  moveTimer++;
+  let speed = Math.max(4, 8 - climbBonus());
+  if (moveTimer < speed) return;
+  moveTimer = 0;
+
+  let onLadder = cellAt(player.x, player.y) === 'ladder';
+
+  let climb = keys['Shift'] || keys['ShiftLeft'] || keys['ShiftRight'];
+  if (keys['ArrowLeft'] || keys['a'] || keys['A'])  movePlayer(-1, 0, climb);
+  else if (keys['ArrowRight'] || keys['d'] || keys['D']) movePlayer(1, 0, climb);
+  else if (keys['ArrowDown'] || keys['s'] || keys['S'])  movePlayer(0, 1, false);
+  else if (keys['ArrowUp'] || keys['w'] || keys['W']) {
+    // Can't go above surface row
+    if (player.y > SURFACE_ROW) movePlayer(0, -1, false);
+  }
+
+  // Refuel on surface
+  if (player.y <= SURFACE_ROW && fuel < fuelMax()) {
+    fuel = Math.min(fuelMax(), fuel + 2);
+  }
+  // Tree regrowth on surface
+  treeGrowTimer++;
+  if (treeGrowTimer >= 180) { // ~3 seconds between growth attempts
+    treeGrowTimer = 0;
+    let treeCount = 0;
+    for (let x = 0; x < COLS; x++) {
+      if (grid[2][x] === 'tree') treeCount++;
+    }
+    if (treeCount < MAX_TREES) {
+      let shopX = Math.floor(COLS/2) + 3;
+      let candidates = [];
+      for (let x = 0; x < COLS; x++) {
+        if (grid[2][x] === 'air' && x !== player.x && (x < shopX - 1 || x > shopX + 3)) {
+          candidates.push(x);
+        }
+      }
+      let spawned = 0;
+      while (candidates.length > 0 && treeCount + spawned < MAX_TREES && spawned < 2) {
+        let idx = Math.floor(Math.random() * candidates.length);
+        let tx = candidates.splice(idx, 1)[0];
+        grid[2][tx] = 'tree';
+        spawnParticles(tx, 2, '#2a6a2a', 4);
+        spawned++;
+      }
+    }
+  }
+}
+
+// Game loop
+function tick() {
+  handleInput();
+  applyGravity();
+  tryPickupDrops();
+  checkMilestones();
+  // Dropped items fall to lowest point
+  drops.forEach(d => {
+    d.age = (d.age || 0) + 1;
+    let below = cellAt(d.x, d.y + 1);
+    if (below === 'air' || below === 'ladder') {
+      d.y++;
+    }
+  });
+  // Settle drops downward
+  for (let i = 0; i < drops.length; i++) {
+    let d = drops[i];
+    let below = cellAt(d.x, d.y + 1);
+    if (below === 'air' && d.y + 1 < grid.length) {
+      d.y++;
+    }
+  }
+  render();
+  updateUI();
+  // Message fade
+  if (msgTimer > 0) {
+    msgTimer--;
+    if (msgTimer === 0) document.getElementById('msg').style.opacity = 0;
+  }
+  requestAnimationFrame(tick);
+}
+
+function resizeCanvas() {
+  C.width = COLS * CELL;
+  H = window.innerHeight - 50 - 30; // UI bar ~50px, tips bar ~30px
+  if (H < 200) H = 200;
+  C.height = H;
+}
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+init();
+tick();
+</script>
+<div style="background: rgba(20,20,40,0.85); border-top: 1px solid #4a4a6c; padding: 6px; font-size: 11px; text-align: center; color: #8080a0; position: fixed; bottom: 0; left: 0; right: 0; z-index: 5;">Arrow/WASD: Move | Shift: Climb | E: Shop | Q: Ladder | X: Inventory</div>
+</body>
+</html>
